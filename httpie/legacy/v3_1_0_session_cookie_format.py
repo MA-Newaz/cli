@@ -1,6 +1,8 @@
 import argparse
 from typing import Any, Type, List, Dict, TYPE_CHECKING
 
+from httpie.legacy.utils import emit_legacy_warning, is_old_dict_layout
+
 if TYPE_CHECKING:
     from httpie.sessions import Session
 
@@ -37,7 +39,7 @@ def pre_process(session: 'Session', cookies: Any) -> List[Dict[str, Any]]:
     """Load the given cookies to the cookie jar while maintaining
     support for the old cookie layout."""
 
-    is_old_style = isinstance(cookies, dict)
+    is_old_style = is_old_dict_layout(cookies)
     if is_old_style:
         normalized_cookies = [
             {
@@ -55,11 +57,12 @@ def pre_process(session: 'Session', cookies: Any) -> List[Dict[str, Any]]:
     )
 
     if should_issue_warning:
-        warning = INSECURE_COOKIE_JAR_WARNING.format(hostname=session.bound_host, session_id=session.session_id)
-        if not session.is_anonymous:
-            warning += INSECURE_COOKIE_JAR_WARNING_FOR_NAMED_SESSIONS
-        warning += INSECURE_COOKIE_SECURITY_LINK
-        session.warn_legacy_usage(warning)
+        emit_legacy_warning(
+            session,
+            base_warning=INSECURE_COOKIE_JAR_WARNING,
+            named_sessions_extra=INSECURE_COOKIE_JAR_WARNING_FOR_NAMED_SESSIONS,
+            link=INSECURE_COOKIE_SECURITY_LINK,
+        )
 
     return normalized_cookies
 
