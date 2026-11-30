@@ -1,5 +1,7 @@
 from typing import Any, Type, List, Dict, TYPE_CHECKING
 
+from httpie.legacy.utils import emit_legacy_warning, is_old_dict_layout
+
 if TYPE_CHECKING:
     from httpie.sessions import Session
 
@@ -27,7 +29,7 @@ def pre_process(session: 'Session', headers: Any) -> List[Dict[str, Any]]:
     """Serialize the headers into a unified form and issue a warning if
     the session file is using the old layout."""
 
-    is_old_style = isinstance(headers, dict)
+    is_old_style = is_old_dict_layout(headers)
     if is_old_style:
         normalized_headers = list(headers.items())
     else:
@@ -37,11 +39,12 @@ def pre_process(session: 'Session', headers: Any) -> List[Dict[str, Any]]:
         ]
 
     if is_old_style:
-        warning = OLD_HEADER_STORE_WARNING.format(hostname=session.bound_host, session_id=session.session_id)
-        if not session.is_anonymous:
-            warning += OLD_HEADER_STORE_WARNING_FOR_NAMED_SESSIONS
-        warning += OLD_HEADER_STORE_LINK
-        session.warn_legacy_usage(warning)
+        emit_legacy_warning(
+            session,
+            base_warning=OLD_HEADER_STORE_WARNING,
+            named_sessions_extra=OLD_HEADER_STORE_WARNING_FOR_NAMED_SESSIONS,
+            link=OLD_HEADER_STORE_LINK,
+        )
 
     return normalized_headers
 
